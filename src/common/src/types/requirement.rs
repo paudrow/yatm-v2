@@ -13,6 +13,12 @@ pub struct RequirementSource {
 pub struct Requirement {
     pub name: String,
     pub shortname: Option<String>,
+    /// The GitHub username or team (`org/team`, without a leading `@`) responsible for
+    /// triaging issues and pull requests related to this requirement and for periodically
+    /// reviewing its content. When loading a requirements file, requirements without an
+    /// owner inherit the file's `default_owner` (see [`crate::types::RequirementsFile`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub owner: Option<String>,
     pub description: String,
     pub steps: Vec<Step>,
     pub labels: Option<Vec<String>>,
@@ -26,6 +32,7 @@ impl Requirement {
         Requirement {
             name: "name".to_string(),
             shortname: Some("shortname".to_string()),
+            owner: None,
             description: "description".to_string(),
             steps: vec![Step {
                 name: Some("step name".to_string()),

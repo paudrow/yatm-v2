@@ -450,11 +450,15 @@ pub async fn cli() -> Result<()> {
                     );
                     let requirements = get_requirements_from_file(&requirement_file)?;
                     for requirement in requirements {
+                        let owner_string = match requirement.owner {
+                            Some(owner) => format!(" - owner: {}", owner),
+                            None => "".to_string(),
+                        };
                         let labels_string = match requirement.labels {
                             Some(labels) => format!(" - labels: {}", labels.join(", ")),
                             None => "".to_string(),
                         };
-                        println!(" * {}{}", requirement.name, labels_string);
+                        println!(" * {}{}{}", requirement.name, owner_string, labels_string);
                     }
                     println!();
                 }
@@ -1089,6 +1093,90 @@ mod test_cli {
         ])
         .assert()
         .success();
+    }
+
+    #[test]
+    fn test_requirements_owners() {
+        let dir = tempdir().unwrap().path().to_path_buf();
+
+        let mut cmd = get_command();
+        cmd.args(&["init", "--path", dir.to_str().unwrap()])
+            .assert()
+            .success();
+        let config = load_config(&dir).unwrap();
+
+        let owners_file_path = config.new_requirements_dir.join("owners.yaml");
+        std::fs::write(
+            &owners_file_path,
+            r#"default_owner: file-owner
+requirements:
+- name: Inherits the default owner
+  description: description
+  steps: []
+- name: Has its own owner
+  owner: requirement-owner
+  description: description
+  steps: []
+  labels:
+  - label
+- name: Owned by a team
+  owner: my-org/my-team
+  description: description
+  steps: []
+"#,
+        )
+        .unwrap();
+
+        // Files with owners and files without owners (like the generated one) are both valid.
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "validate",
+            "--config-path",
+            dir.to_str().unwrap(),
+        ])
+        .assert()
+        .success();
+
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "list",
+            "--config-path",
+            dir.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            " * Inherits the default owner - owner: file-owner\n",
+        ))
+        .stdout(predicate::str::contains(
+            " * Has its own owner - owner: requirement-owner - labels: label\n",
+        ))
+        .stdout(predicate::str::contains(
+            " * Owned by a team - owner: my-org/my-team\n",
+        ))
+        .stdout(predicate::str::contains(" * name - labels: label\n"));
+
+        // An owner that isn't a GitHub username or team fails validation.
+        std::fs::write(
+            &owners_file_path,
+            "requirements:\n- name: Bad owner\n  owner: '@octocat'\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "validate-file",
+            "--file-path",
+            owners_file_path.to_str().unwrap(),
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "Invalid owner for requirement 'Bad owner'",
+        ))
+        .stderr(predicate::str::contains("should not start with '@'"));
     }
 
     #[test]

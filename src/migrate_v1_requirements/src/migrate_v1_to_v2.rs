@@ -12,7 +12,10 @@ pub fn convert_requirements_file_v1_to_v2(
     let requirements: Result<Vec<RequirementV2>, _> =
         file_v1.requirements.iter().map(convert_v1_to_v2).collect();
     let requirements = requirements.context("Failed to convert requirements from v1 to v2")?;
-    Ok(RequirementsFileV2 { requirements })
+    Ok(RequirementsFileV2 {
+        default_owner: None,
+        requirements,
+    })
 }
 
 #[cfg(test)]
@@ -45,6 +48,7 @@ fn convert_v1_to_v2(req_v1: &RequirementV1) -> Result<RequirementV2> {
     Ok(RequirementV2 {
         name: req_v1.name.clone(),
         shortname: Some(req_v1.name.clone().to_case(Case::Snake)),
+        owner: None,
         description: req_v1.description.clone().unwrap_or_default(),
         steps,
         labels: req_v1.labels.clone(),

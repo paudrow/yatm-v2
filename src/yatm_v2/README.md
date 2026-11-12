@@ -15,6 +15,7 @@ YATM v2 is a rewrite of the [original YATM tool](https://github.com/audrow/yatm)
   - [Terminology](#terminology)
   - [Workflow](#workflow)
   - [Parts of a requirements file](#parts-of-a-requirements-file)
+    - [Requirement owners](#requirement-owners)
   - [Parts of a test case builder file](#parts-of-a-test-case-builder-file)
     - [Understanding the `!Include` and `!Exclude` directives](#understanding-the-include-and-exclude-directives)
     - [Understanding Permutations](#understanding-permutations)
@@ -286,6 +287,25 @@ You'll see all of them in the example above.
 One thing to note is that `!StdIn`, `!StdOut`, and `!StdErr` all have a `number` field. This is the terminal number for the action or expect. This is useful for when you have multiple actions or expects in a single step.
 
 Also note that `!Image` will only use an image that can be accessed through a URL. You can put images on Github Gists and use the raw URL to use them in your requirements.
+
+#### Requirement owners
+
+Each requirement can optionally have an `owner`: the GitHub username or team (`org/team`) responsible for triaging incoming issues and pull requests related to the requirement and for periodically reviewing its content. You can also set an optional `default_owner` at the top of a requirements file. It applies to every requirement in that file that doesn't set its own `owner`.
+
+```yaml
+default_owner: some-github-user
+requirements:
+- name: Uses the default owner
+  # ...
+- name: Has its own owner
+  owner: another-github-user # takes precedence over default_owner
+  # ...
+- name: Owned by a team
+  owner: some-org/some-team
+  # ...
+```
+
+Write owners as a GitHub username or `org/team` slug without a leading `@`. YATM v2 checks that they look like valid GitHub usernames or teams whenever it loads requirements, for example with `yatm_v2 requirements validate`. `yatm_v2 requirements list` shows the owner of each requirement.
 
 ### Parts of a test case builder file
 
