@@ -49,6 +49,7 @@ fn convert_v1_to_v2(req_v1: &RequirementV1) -> Result<RequirementV2> {
         name: req_v1.name.clone(),
         shortname: Some(req_v1.name.clone().to_case(Case::Snake)),
         owner: None,
+        last_reviewed: None,
         description: req_v1.description.clone().unwrap_or_default(),
         steps,
         labels: req_v1.labels.clone(),

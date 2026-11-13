@@ -301,6 +301,10 @@ pub fn get_requirements_from_file(requirement_path: &PathBuf) -> Result<Vec<Requ
         "Invalid owner in the requirement file: {:?}",
         requirement_path
     ))?;
+    requirements_file.validate_last_reviewed().context(format!(
+        "Invalid last_reviewed date in the requirement file: {:?}",
+        requirement_path
+    ))?;
     requirements_file.apply_default_owner();
 
     let git_info = get_git_info(requirement_path);

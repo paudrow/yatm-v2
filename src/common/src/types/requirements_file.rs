@@ -1,5 +1,5 @@
 use crate::github_owner::validate_github_owner;
-use crate::types::Requirement;
+use crate::types::{validate_iso_date, Requirement};
 use anyhow::{Context, Result};
 use serde::{Deserialize, Serialize};
 
@@ -30,6 +30,22 @@ impl RequirementsFile {
             if let Some(owner) = &requirement.owner {
                 validate_github_owner(owner).with_context(|| {
                     format!("Invalid owner for requirement '{}'", requirement.name)
+                })?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Check that each requirement's `last_reviewed` date (when present) is a valid
+    /// `YYYY-MM-DD` date.
+    pub fn validate_last_reviewed(&self) -> Result<()> {
+        for requirement in &self.requirements {
+            if let Some(last_reviewed) = &requirement.last_reviewed {
+                validate_iso_date(last_reviewed).with_context(|| {
+                    format!(
+                        "Invalid last_reviewed date for requirement '{}'",
+                        requirement.name
+                    )
                 })?;
             }
         }
@@ -192,6 +208,32 @@ requirements:
     fn unset_owners_are_not_serialized() {
         let yaml = serde_yaml::to_string(&RequirementsFile::default()).unwrap();
         assert!(!yaml.contains("owner"), "{}", yaml);
+        assert!(!yaml.contains("last_reviewed"), "{}", yaml);
+    }
+
+    #[test]
+    fn validates_last_reviewed_dates() {
+        let file: RequirementsFile = serde_yaml::from_str(
+            "requirements:\n- name: Reviewed\n  last_reviewed: 2026-11-12\n  description: d\n  steps: []\n- name: Unreviewed\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+        assert_eq!(
+            file.requirements[0].last_reviewed.as_deref(),
+            Some("2026-11-12")
+        );
+        assert_eq!(file.requirements[1].last_reviewed, None);
+        file.validate_last_reviewed().unwrap();
+
+        let bad_file: RequirementsFile = serde_yaml::from_str(
+            "requirements:\n- name: Bad Date\n  last_reviewed: 2026-02-30\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+        let err = format!("{:#}", bad_file.validate_last_reviewed().unwrap_err());
+        assert!(
+            err.contains("Invalid last_reviewed date for requirement 'Bad Date'"),
+            "{}",
+            err
+        );
     }
 
     #[test]
