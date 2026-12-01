@@ -64,6 +64,15 @@ enum Commands {
 // Define the subcommands for the FirstSubcommand
 #[derive(Subcommand)]
 enum RequirementsSubcommands {
+    /// Audit the requirements
+    Audit {
+        /// The path to the project
+        #[clap(short, long, default_value = ".")]
+        config_path: PathBuf,
+        /// The path to a specific requirements file
+        #[clap(short, long)]
+        file_path: Option<PathBuf>,
+    },
     /// List the requirements
     List {
         /// The path to the project
@@ -450,11 +459,53 @@ pub async fn cli() -> Result<()> {
                     );
                     let requirements = get_requirements_from_file(&requirement_file)?;
                     for requirement in requirements {
+                        let owner_string = match requirement.owner {
+                            Some(owner) => format!(" - owner: {}", owner),
+                            None => "".to_string(),
+                        };
                         let labels_string = match requirement.labels {
                             Some(labels) => format!(" - labels: {}", labels.join(", ")),
                             None => "".to_string(),
                         };
-                        println!(" * {}{}", requirement.name, labels_string);
+                        println!(" * {}{}{}", requirement.name, owner_string, labels_string);
+                    }
+                    println!();
+                }
+            }
+            RequirementsSubcommands::Audit {
+                config_path,
+                file_path,
+            } => {
+                let requirements_files = match file_path {
+                    Some(file_path) => vec![file_path],
+                    None => {
+                        let config = load_config(&config_path)?;
+                        get_files(&config.requirements_dirs, &YAML_EXTENSIONS)?
+                    }
+                };
+                for requirement_file in requirements_files {
+                    println!(
+                        "{}",
+                        requirement_file
+                            .to_str()
+                            .context("Failed to convert the path to a string")?
+                    );
+                    let requirements = get_requirements_from_file(&requirement_file)?;
+                    for requirement in requirements {
+                        let identifier = requirement
+                            .shortname
+                            .as_deref()
+                            .filter(|s| !s.is_empty())
+                            .unwrap_or(&requirement.name);
+                        let last_audited = requirement.last_reviewed.as_deref().unwrap_or("never");
+                        let owner_string = match requirement.owner {
+                            Some(owner) => format!(" - owner: {}", owner),
+                            None => "".to_string(),
+                        };
+                        println!(
+                            " * {} - last audited: {}{}",
+                            identifier, last_audited, owner_string
+                        );
                     }
                     println!();
                 }
@@ -966,7 +1017,7 @@ mod test_cli {
     use std::path::PathBuf;
 
     use assert_cmd::Command;
-    use predicates::prelude::predicate;
+    use predicates::prelude::{predicate, PredicateBooleanExt};
     use tempfile::tempdir;
 
     use crate::app::load_config::load_config;
@@ -1089,6 +1140,176 @@ mod test_cli {
         ])
         .assert()
         .success();
+    }
+
+    #[test]
+    fn test_requirements_owners() {
+        let dir = tempdir().unwrap().path().to_path_buf();
+
+        let mut cmd = get_command();
+        cmd.args(&["init", "--path", dir.to_str().unwrap()])
+            .assert()
+            .success();
+        let config = load_config(&dir).unwrap();
+
+        let owners_file_path = config.new_requirements_dir.join("owners.yaml");
+        std::fs::write(
+            &owners_file_path,
+            r#"default_owner: file-owner
+requirements:
+- name: Inherits the default owner
+  description: description
+  steps: []
+- name: Has its own owner
+  owner: requirement-owner
+  description: description
+  steps: []
+  labels:
+  - label
+- name: Owned by a team
+  owner: my-org/my-team
+  description: description
+  steps: []
+"#,
+        )
+        .unwrap();
+
+        // Files with owners and files without owners (like the generated one) are both valid.
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "validate",
+            "--config-path",
+            dir.to_str().unwrap(),
+        ])
+        .assert()
+        .success();
+
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "list",
+            "--config-path",
+            dir.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            " * Inherits the default owner - owner: file-owner\n",
+        ))
+        .stdout(predicate::str::contains(
+            " * Has its own owner - owner: requirement-owner - labels: label\n",
+        ))
+        .stdout(predicate::str::contains(
+            " * Owned by a team - owner: my-org/my-team\n",
+        ))
+        .stdout(predicate::str::contains(" * name - labels: label\n"));
+
+        // An owner that isn't a GitHub username or team fails validation.
+        std::fs::write(
+            &owners_file_path,
+            "requirements:\n- name: Bad owner\n  owner: '@octocat'\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "validate-file",
+            "--file-path",
+            owners_file_path.to_str().unwrap(),
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "Invalid owner for requirement 'Bad owner'",
+        ))
+        .stderr(predicate::str::contains("should not start with '@'"));
+    }
+
+    #[test]
+    fn test_requirements_audit() {
+        let dir = tempdir().unwrap().path().to_path_buf();
+
+        let mut cmd = get_command();
+        cmd.args(&["init", "--path", dir.to_str().unwrap()])
+            .assert()
+            .success();
+        let config = load_config(&dir).unwrap();
+
+        let audit_file_path = config.new_requirements_dir.join("audit.yaml");
+        std::fs::write(
+            &audit_file_path,
+            r#"default_owner: file-owner
+requirements:
+- name: Requirement With Shortname
+  shortname: req_short
+  last_reviewed: 2026-11-12
+  description: description
+  steps: []
+- name: Requirement Without Shortname
+  owner: my-org/my-team
+  description: description
+  steps: []
+"#,
+        )
+        .unwrap();
+
+        // Audit all requirements files in the workspace.
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "audit",
+            "--config-path",
+            dir.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            " * req_short - last audited: 2026-11-12 - owner: file-owner\n",
+        ))
+        .stdout(predicate::str::contains(
+            " * Requirement Without Shortname - last audited: never - owner: my-org/my-team\n",
+        ))
+        .stdout(predicate::str::contains(
+            " * shortname - last audited: never\n",
+        ));
+
+        // Audit a single file with --file-path (only that file is included).
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "audit",
+            "--file-path",
+            audit_file_path.to_str().unwrap(),
+        ])
+        .assert()
+        .success()
+        .stdout(predicate::str::contains(
+            " * req_short - last audited: 2026-11-12 - owner: file-owner\n",
+        ))
+        .stdout(predicate::str::contains(
+            " * Requirement Without Shortname - last audited: never - owner: my-org/my-team\n",
+        ))
+        .stdout(predicate::str::contains(" * shortname - last audited: never\n").not());
+
+        // An invalid last_reviewed date fails audit and validation.
+        std::fs::write(
+            &audit_file_path,
+            "requirements:\n- name: Bad Date\n  last_reviewed: 2026-02-30\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+        let mut cmd = get_command();
+        cmd.args(&[
+            "requirements",
+            "audit",
+            "--file-path",
+            audit_file_path.to_str().unwrap(),
+        ])
+        .assert()
+        .failure()
+        .stderr(predicate::str::contains(
+            "Invalid last_reviewed date for requirement 'Bad Date'",
+        ));
     }
 
     #[test]

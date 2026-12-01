@@ -167,6 +167,106 @@ mod test_validate_requirement {
         names.sort();
         assert_eq!(names, vec!["req1".to_string(), "req2".to_string()]);
     }
+
+    #[test]
+    fn test_get_requirements_from_file_resolves_owners() {
+        let dir = tempdir().unwrap();
+        let requirement_path = dir.path().join("requirement.yaml");
+        std::fs::write(
+            &requirement_path,
+            r#"default_owner: file-owner
+requirements:
+- name: Inherits the default owner
+  description: description
+  steps: []
+- name: Has its own owner
+  owner: requirement-owner
+  description: description
+  steps: []
+- name: Owned by a team
+  owner: my-org/my-team
+  description: description
+  steps: []
+"#,
+        )
+        .unwrap();
+
+        let owners: Vec<(String, Option<String>)> = get_requirements_from_file(&requirement_path)
+            .unwrap()
+            .into_iter()
+            .map(|r| (r.name, r.owner))
+            .collect();
+        assert_eq!(
+            owners,
+            vec![
+                (
+                    "Inherits the default owner".to_string(),
+                    Some("file-owner".to_string())
+                ),
+                (
+                    "Has its own owner".to_string(),
+                    Some("requirement-owner".to_string())
+                ),
+                (
+                    "Owned by a team".to_string(),
+                    Some("my-org/my-team".to_string())
+                ),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_default_owner_only_applies_to_its_own_file() {
+        let dir = tempdir().unwrap();
+        std::fs::write(
+            dir.path().join("with_default_owner.yaml"),
+            "default_owner: file-owner\nrequirements:\n- name: req1\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+        std::fs::write(
+            dir.path().join("without_default_owner.yaml"),
+            "requirements:\n- name: req2\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+
+        let mut owners: Vec<(String, Option<String>)> =
+            get_requirements_from_files(&vec![dir.path().to_path_buf()])
+                .unwrap()
+                .into_iter()
+                .map(|r| (r.name, r.owner))
+                .collect();
+        owners.sort();
+        assert_eq!(
+            owners,
+            vec![
+                ("req1".to_string(), Some("file-owner".to_string())),
+                ("req2".to_string(), None),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_get_requirements_from_file_rejects_invalid_owner() {
+        let dir = tempdir().unwrap();
+        let requirement_path = dir.path().join("requirement.yaml");
+        std::fs::write(
+            &requirement_path,
+            "requirements:\n- name: Bad owner\n  owner: '@octocat'\n  description: d\n  steps: []\n",
+        )
+        .unwrap();
+
+        let err = format!(
+            "{:#}",
+            get_requirements_from_file(&requirement_path).unwrap_err()
+        );
+        assert!(
+            err.contains("Invalid owner for requirement 'Bad owner'"),
+            "{}",
+            err
+        );
+        assert!(err.contains("should not start with '@'"), "{}", err);
+        assert!(validate_requirements_file(&requirement_path).is_err());
+    }
 }
 
 /// Get the requirements from the files.
@@ -197,6 +297,15 @@ pub fn get_requirements_from_file(requirement_path: &PathBuf) -> Result<Vec<Requ
             "Failed to deserialize the requirement: {:?}",
             requirement_path
         ))?;
+    requirements_file.validate_owners().context(format!(
+        "Invalid owner in the requirement file: {:?}",
+        requirement_path
+    ))?;
+    requirements_file.validate_last_reviewed().context(format!(
+        "Invalid last_reviewed date in the requirement file: {:?}",
+        requirement_path
+    ))?;
+    requirements_file.apply_default_owner();
 
     let git_info = get_git_info(requirement_path);
     let relative_path = get_relative_path(requirement_path);

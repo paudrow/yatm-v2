@@ -37,8 +37,8 @@ There's a `markdown_toc` module that provides functionality for generating and m
 The module defines several common types used throughout the project:
 
 - `GithubLabel`: Represents a GitHub label with name, color, and description.
-- `Requirement`: Defines the structure of a requirement, including steps, actions, and expectations.
-- `RequirementsFile`: Represents a file containing multiple requirements.
+- `Requirement`: Defines the structure of a requirement, including steps, actions, expectations, and an optional owner (a GitHub username or `org/team`).
+- `RequirementsFile`: Represents a file containing multiple requirements and an optional default owner for them.
 - `TestCase`: Represents a test case derived from requirements.
 - `TestCasesBuilder`: Defines how test cases should be built from requirements.
 

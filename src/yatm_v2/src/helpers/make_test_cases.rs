@@ -91,6 +91,8 @@ mod test_make_test_cases {
             Requirement {
                 name: "name1".to_string(),
                 shortname: Some("n1".to_string()),
+                owner: None,
+                last_reviewed: None,
                 description: "description".to_string(),
                 labels: Some(vec!["label1".to_string()]),
                 links: None,
@@ -100,6 +102,8 @@ mod test_make_test_cases {
             Requirement {
                 name: "name2".to_string(),
                 shortname: Some("n2".to_string()),
+                owner: None,
+                last_reviewed: None,
                 description: "description".to_string(),
                 labels: Some(vec!["label2".to_string()]),
                 links: None,
@@ -174,6 +178,8 @@ mod test_make_test_cases {
             Requirement {
                 name: "name1".to_string(),
                 shortname: Some("n1".to_string()),
+                owner: None,
+                last_reviewed: None,
                 description: "description".to_string(),
                 labels: Some(vec!["label1".to_string()]),
                 links: None,
@@ -183,6 +189,8 @@ mod test_make_test_cases {
             Requirement {
                 name: "name2".to_string(),
                 shortname: Some("n2".to_string()),
+                owner: None,
+                last_reviewed: None,
                 description: "description".to_string(),
                 labels: Some(vec!["label2".to_string()]),
                 links: None,
@@ -272,6 +280,8 @@ mod test_make_test_cases {
             Requirement {
                 name: "name1".to_string(),
                 shortname: Some("n1".to_string()),
+                owner: None,
+                last_reviewed: None,
                 description: "description".to_string(),
                 labels: Some(vec!["label1".to_string()]),
                 links: None,
@@ -281,6 +291,8 @@ mod test_make_test_cases {
             Requirement {
                 name: "name2".to_string(),
                 shortname: Some("n2".to_string()),
+                owner: None,
+                last_reviewed: None,
                 description: "description".to_string(),
                 labels: Some(vec!["label2".to_string()]),
                 links: None,
@@ -451,6 +463,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -473,6 +487,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -495,6 +511,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -517,6 +535,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -539,6 +559,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -561,6 +583,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -583,6 +607,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -605,6 +631,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "extra".to_string()]),
             links: None,
@@ -627,6 +655,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "extra".to_string()]),
             links: None,
@@ -649,6 +679,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -671,6 +703,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -693,6 +727,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name2".to_string(),
             shortname: Some("n2".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -715,6 +751,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -737,6 +775,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -761,6 +801,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
@@ -783,6 +825,8 @@ mod test_filter_matches_requirements {
         let requirement = Requirement {
             name: "name1".to_string(),
             shortname: Some("n1".to_string()),
+            owner: None,
+            last_reviewed: None,
             description: "description".to_string(),
             labels: Some(vec!["label1".to_string(), "label2".to_string()]),
             links: None,
