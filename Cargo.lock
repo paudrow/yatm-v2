@@ -2792,6 +2792,7 @@ dependencies = [
  "common",
  "dotenv",
  "itertools",
+ "migrate_v1_requirements",
  "octocrab",
  "percent-encoding",
  "predicates",

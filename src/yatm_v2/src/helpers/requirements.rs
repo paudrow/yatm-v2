@@ -2,6 +2,7 @@ use crate::constants::YAML_EXTENSIONS;
 use crate::helpers::get_files;
 use anyhow::{Context, Result};
 use common::types::{Requirement, RequirementSource, RequirementsFile};
+use migrate_v1_requirements::migrate_v1_yaml;
 use serde_yaml;
 use std::path::{Path, PathBuf};
 use std::process::Command;
@@ -44,6 +45,72 @@ mod test_validate_requirement {
         let requirement_str = "invalid";
         file.write_all(requirement_str.as_bytes()).unwrap();
         assert!(validate_requirements_file(&requirement_path).is_err());
+    }
+
+    #[test]
+    fn load_v1_alongside_v2_without_rewriting_the_input() {
+        let dir = tempdir().unwrap();
+        let v1_path = dir.path().join("legacy.yaml");
+        let v1 = r#"requirements:
+  - name: Echo test
+    checks:
+      - name: Run echo
+        try:
+          - stdin: echo hello
+            terminal: 2
+        expect:
+          - stdout: hello
+"#;
+        std::fs::write(&v1_path, v1).unwrap();
+        let v2 = RequirementsFile::default();
+        std::fs::write(
+            dir.path().join("current.yaml"),
+            serde_yaml::to_string(&v2).unwrap(),
+        )
+        .unwrap();
+
+        validate_requirements_file(&v1_path).unwrap();
+        let requirements = get_requirements_from_files(&vec![dir.path().to_owned()]).unwrap();
+        assert_eq!(requirements.len(), 2);
+        let legacy = requirements.iter().find(|r| r.name == "Echo test").unwrap();
+        assert_eq!(legacy.shortname.as_deref(), Some("echo_test"));
+        assert_eq!(legacy.description, "");
+        let step = &legacy.steps[0];
+        assert_eq!(step.name.as_deref(), Some("Run echo"));
+        assert!(matches!(&step.action[0], common::types::Action::StdIn(t)
+            if t.number == 2 && t.text == "echo hello"));
+        assert!(matches!(&step.expect[0], common::types::Expect::StdOut(t)
+            if t.number == 1 && t.text == "hello"));
+        assert_eq!(std::fs::read_to_string(&v1_path).unwrap(), v1);
+        assert_eq!(std::fs::read_dir(dir.path()).unwrap().count(), 2);
+    }
+
+    #[test]
+    fn report_v1_conversion_errors_with_the_input_path() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("broken.yaml");
+        std::fs::write(
+            &path,
+            "requirements: [{name: Broken, checks: [{name: Empty, try: [{}]}]}]",
+        )
+        .unwrap();
+        let error = validate_requirements_file(&path).unwrap_err();
+        assert!(error.to_string().contains("broken.yaml"));
+        assert!(error
+            .root_cause()
+            .to_string()
+            .contains("at least one action"));
+    }
+
+    #[test]
+    fn keep_the_v2_error_when_neither_schema_matches() {
+        let dir = tempdir().unwrap();
+        let path = dir.path().join("invalid-v2.yaml");
+        let yaml = "requirements: [{name: Invalid, description: Test, steps: false}]";
+        std::fs::write(&path, yaml).unwrap();
+        let v2_error = serde_yaml::from_str::<RequirementsFile>(yaml).unwrap_err();
+        let error = validate_requirements_file(&path).unwrap_err();
+        assert!(format!("{error:#}").contains(&v2_error.to_string()));
     }
 
     #[test]
@@ -192,7 +259,13 @@ pub fn get_requirements_from_file(requirement_path: &PathBuf) -> Result<Vec<Requ
         "Failed to read the requirement file: {:?}",
         requirement_path
     ))?;
+    // Parse V2 directly so YAML tags on actions and expectations are preserved.
+    // Convert V1 in memory so source links still point into the original file.
     let mut requirements_file = serde_yaml::from_str::<RequirementsFile>(&requirement_str)
+        .or_else(|v2_error| {
+            migrate_v1_yaml(&requirement_str)
+                .with_context(|| format!("Could not parse as V2 ({v2_error}) or convert from V1"))
+        })
         .context(format!(
             "Failed to deserialize the requirement: {:?}",
             requirement_path

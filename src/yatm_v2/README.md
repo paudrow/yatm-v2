@@ -163,6 +163,8 @@ If you've gotten this far, you've successfully set up YATM v2 for your project. 
 
 1. Add requirements to the `requirements` directory. Optionally, verify that they are valid with `yatm_v2 requirements validate`.
 
+    You can put V1 files (`checks`) and V2 files (`steps`) in the same directory. YATM converts V1 requirements in memory and leaves the original YAML untouched. Use [the migration tool](../migrate_v1_requirements) if you want to save a V2 file.
+
     You can generate a starter requirements file with the following command:
     ```yaml
     yatm_v2 requirements new
