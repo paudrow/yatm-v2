@@ -1,11 +1,6 @@
 use anyhow::{Context, Result};
-mod migrate_v1_to_v2;
-mod requirements_file_v1;
-
-use crate::requirements_file_v1::RequirementsFileV1;
-use migrate_v1_to_v2::convert_requirements_file_v1_to_v2;
-
 use clap::Parser;
+use migrate_v1_requirements::migrate_v1_yaml;
 use std::path::PathBuf;
 
 #[derive(Parser, Debug)]
@@ -65,9 +60,7 @@ fn main() -> Result<()> {
     }
 
     // Parse the v1 requirements file and convert it to v2
-    let requirements: RequirementsFileV1 = serde_yaml::from_str(&contents)?;
-    let requirements_file_v2 =
-        convert_requirements_file_v1_to_v2(&requirements).expect("Converts the requirements");
+    let requirements_file_v2 = migrate_v1_yaml(&contents)?;
 
     // Write the v2 requirements file to the output path
     let requirements_file_v2 =
@@ -85,7 +78,7 @@ fn main() -> Result<()> {
 }
 
 #[cfg(test)]
-mod migrate_v1_requirements {
+mod tests {
     use assert_cmd::Command;
     use predicates::prelude::predicate;
     use std::path::Path;
