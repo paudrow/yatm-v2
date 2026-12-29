@@ -32,4 +32,8 @@ jobs:
     - name: Build
       run: cargo build --verbose
     - name: Run tests
+      # The CLI tests are unit tests, so Cargo doesn't set these paths for assert_cmd.
+      env:
+        CARGO_BIN_EXE_migrate_v1_requirements: ${{ github.workspace }}/target/debug/migrate_v1_requirements
+        CARGO_BIN_EXE_yatm_v2: ${{ github.workspace }}/target/debug/yatm_v2
       run: cargo test --verbose --all-features
